@@ -2,6 +2,7 @@
 // Node.js 18+
 // Set: DISCORD_TOKEN, CLIENT_ID, and optionally GUILD_ID
 
+const express = require("express");
 const {
   Client,
   GatewayIntentBits,
@@ -22,6 +23,17 @@ if (!token || !clientId) {
   console.error("Missing DISCORD_TOKEN or CLIENT_ID environment variable.");
   process.exit(1);
 }
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.get("/", (request, response) => {
+  response.send("Discord bot is running");
+});
+
+app.listen(PORT, () => {
+  console.log(`Keep-alive server listening on port ${PORT}`);
+});
 
 const commands = [
   new SlashCommandBuilder().setName("ping").setDescription("Check the bot response time."),
@@ -219,6 +231,7 @@ client.on(Events.InteractionCreate, async interaction => {
 
     if (interaction.commandName === "help") {
       const names = commands.map(command => `/${command.name}`).join(", ");
+
       const embed = new EmbedBuilder()
         .setColor(0x5865f2)
         .setTitle("Server Utility Commands")
@@ -519,30 +532,5 @@ client.on(Events.InteractionCreate, async interaction => {
     }
   }
 });
-
-app.listen(PORT, () => {
-  console.log("[EXPRESS SERVICE RUNNING] Listening on incoming gateway port " + PORT);
-});
-
-const KEEP_ALIVE_INTERVAL = 5 * 60 * 1000;
-function startKeepAlive() {
-  const urlStr = process.env.RENDER_EXTERNAL_URL || "http://localhost:" + PORT;
-  const mod = urlStr.startsWith("https") ? https : http;
-  setInterval(() => {
-    mod.get(urlStr, { timeout: 5000 }, (res) => {
-      let d = "";
-      res.on("data", (c) => d += c);
-      res.on("end", () => {
-        try {
-          const j = JSON.parse(d);
-          if (j.status === "ok") console.log("[KEEP-ALIVE] Ping successful — " + new Date().toLocaleTimeString());
-        } catch (_) {}
-      });
-    }).on("error", (err) => {
-      console.log("[KEEP-ALIVE] Ping failed (expected if just started): " + err.message);
-    });
-  }, KEEP_ALIVE_INTERVAL);
-}
-startKeepAlive();
 
 client.login(token);
