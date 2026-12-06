@@ -520,4 +520,29 @@ client.on(Events.InteractionCreate, async interaction => {
   }
 });
 
+app.listen(PORT, () => {
+  console.log("[EXPRESS SERVICE RUNNING] Listening on incoming gateway port " + PORT);
+});
+
+const KEEP_ALIVE_INTERVAL = 5 * 60 * 1000;
+function startKeepAlive() {
+  const urlStr = process.env.RENDER_EXTERNAL_URL || "http://localhost:" + PORT;
+  const mod = urlStr.startsWith("https") ? https : http;
+  setInterval(() => {
+    mod.get(urlStr, { timeout: 5000 }, (res) => {
+      let d = "";
+      res.on("data", (c) => d += c);
+      res.on("end", () => {
+        try {
+          const j = JSON.parse(d);
+          if (j.status === "ok") console.log("[KEEP-ALIVE] Ping successful — " + new Date().toLocaleTimeString());
+        } catch (_) {}
+      });
+    }).on("error", (err) => {
+      console.log("[KEEP-ALIVE] Ping failed (expected if just started): " + err.message);
+    });
+  }, KEEP_ALIVE_INTERVAL);
+}
+startKeepAlive();
+
 client.login(token);
